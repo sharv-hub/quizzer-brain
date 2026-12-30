@@ -20,8 +20,8 @@ function AuthContent() {
   const [profileCreated, setProfileCreated] = useState(false);
 
   function goBack() {
-    if (window.history.length > 1) router.back();
-    else router.replace("/");
+    router.replace("/");
+    router.refresh();
   }
 
   async function submitAuth(event: FormEvent) {
@@ -36,7 +36,8 @@ function AuthContent() {
           password,
         });
         if (error) throw error;
-        goBack();
+        router.replace("/");
+        router.refresh();
       } else {
         if (!username.trim()) throw new Error("Please enter a username.");
         if (password.length < 6) throw new Error("Password must be at least 6 characters.");
@@ -56,7 +57,8 @@ function AuthContent() {
         if (error) throw error;
 
         if (data.session) {
-          goBack();
+          router.replace("/");
+          router.refresh();
         } else {
           setProfileCreated(true);
         }
@@ -151,74 +153,74 @@ function AuthContent() {
             </div>
 
             <form onSubmit={submitAuth} className="qb-auth-form qb-auth-page-form">
-          {mode === "signup" && (
-            <>
-              <div className="qb-avatar-picker">
-                <label className="qb-avatar-preview" htmlFor="profile-picture">
-                  {avatarUrl ? (
-                    <img src={avatarUrl} alt="Profile preview" />
-                  ) : (
-                    <span>{username ? username.slice(0, 1).toUpperCase() : "+"}</span>
-                  )}
-                </label>
-                <div>
-                  <strong>Profile picture</strong>
-                  <label htmlFor="profile-picture" className="qb-avatar-upload">
-                    Choose image
+              {mode === "signup" && (
+                <>
+                  <div className="qb-avatar-picker">
+                    <label className="qb-avatar-preview" htmlFor="profile-picture">
+                      {avatarUrl ? (
+                        <img src={avatarUrl} alt="Profile preview" />
+                      ) : (
+                        <span>{username ? username.slice(0, 1).toUpperCase() : "+"}</span>
+                      )}
+                    </label>
+                    <div>
+                      <strong>Profile picture</strong>
+                      <label htmlFor="profile-picture" className="qb-avatar-upload">
+                        Choose image
+                      </label>
+                      <input
+                        id="profile-picture"
+                        type="file"
+                        accept="image/*"
+                        onChange={handleAvatar}
+                        hidden
+                      />
+                    </div>
+                  </div>
+                  <label>
+                    Username
+                    <input
+                      type="text"
+                      value={username}
+                      onChange={(event) => setUsername(event.target.value)}
+                      placeholder="Your username"
+                      required
+                      autoComplete="username"
+                    />
                   </label>
-                  <input
-                    id="profile-picture"
-                    type="file"
-                    accept="image/*"
-                    onChange={handleAvatar}
-                    hidden
-                  />
-                </div>
-              </div>
+                </>
+              )}
+
               <label>
-                Username
+                Email
                 <input
-                  type="text"
-                  value={username}
-                  onChange={(event) => setUsername(event.target.value)}
-                  placeholder="Your username"
+                  type="email"
+                  value={email}
+                  onChange={(event) => setEmail(event.target.value)}
+                  placeholder="you@example.com"
                   required
-                  autoComplete="username"
+                  autoComplete="email"
                 />
               </label>
-            </>
-          )}
 
-          <label>
-            Email
-            <input
-              type="email"
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              placeholder="you@example.com"
-              required
-              autoComplete="email"
-            />
-          </label>
+              <label>
+                Password
+                <input
+                  type="password"
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                  placeholder="At least 6 characters"
+                  required
+                  minLength={6}
+                  autoComplete={mode === "login" ? "current-password" : "new-password"}
+                />
+              </label>
 
-          <label>
-            Password
-            <input
-              type="password"
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              placeholder="At least 6 characters"
-              required
-              minLength={6}
-              autoComplete={mode === "login" ? "current-password" : "new-password"}
-            />
-          </label>
+              {status && <p className="qb-auth-status">{status}</p>}
 
-          {status && <p className="qb-auth-status">{status}</p>}
-
-          <button type="submit" className="qb-auth-submit" disabled={busy}>
-            {busy ? "Please wait..." : mode === "login" ? "Log in" : "Create profile"}
-          </button>
+              <button type="submit" className="qb-auth-submit" disabled={busy}>
+                {busy ? "Please wait..." : mode === "login" ? "Log in" : "Create profile"}
+              </button>
             </form>
           </>
         )}
@@ -229,7 +231,13 @@ function AuthContent() {
 
 export default function AuthPage() {
   return (
-    <Suspense fallback={<main className="qb-auth-page"><section className="qb-auth-page-card">Loading...</section></main>}>
+    <Suspense
+      fallback={
+        <main className="qb-auth-page">
+          <section className="qb-auth-page-card">Loading...</section>
+        </main>
+      }
+    >
       <AuthContent />
     </Suspense>
   );
