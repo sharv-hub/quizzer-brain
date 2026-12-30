@@ -440,7 +440,7 @@ export default function HomePage() {
           </div>
 
           <div className="qb-auth-wrap">
-            <AuthBar onAuthChange={(u) => setUser(u)} />
+            <AuthBar onAuthChange={setUser} />
           </div>
         </header>
 

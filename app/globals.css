@@ -543,6 +543,13 @@ html, body {
   gap: 8px;
 }
 
+.qb-auth-error {
+  margin: 0;
+  color: #fee2e2;
+  font-size: 12px;
+  font-weight: 700;
+}
+
 .qb-login-btn,
 .qb-signup-btn,
 .qb-profile-signout {
@@ -579,6 +586,8 @@ html, body {
   padding: 4px 12px 4px 5px;
   color: #312e81;
   box-shadow: 0 8px 18px rgba(58, 31, 130, .14);
+  cursor: pointer;
+  font: inherit;
 }
 
 .qb-profile-avatar {
@@ -758,6 +767,17 @@ html, body {
   font-size: 26px;
   cursor: pointer;
   box-shadow: 0 6px 16px rgba(91,33,182,.12);
+}
+
+.qb-avatar-picker .qb-avatar-preview-image,
+.qb-avatar-picker .qb-avatar-preview-fallback {
+  width: 72px;
+  height: 72px;
+  flex: 0 0 72px;
+}
+
+.qb-avatar-picker .qb-avatar-preview-fallback {
+  display: grid;
 }
 
 .qb-avatar-preview img {
