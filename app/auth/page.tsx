@@ -7,6 +7,8 @@ import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 function AuthContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const queryError = searchParams.get("error");
+  const queryMessage = searchParams.get("message");
   const [supabase] = useState(() => createSupabaseBrowserClient());
   const [mode, setMode] = useState<"login" | "signup">(
     searchParams.get("mode") === "signup" ? "signup" : "login"
@@ -18,6 +20,11 @@ function AuthContent() {
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
   const [profileCreated, setProfileCreated] = useState(false);
+  const displayedStatus = queryError
+    ? queryMessage
+      ? `${queryError}: ${queryMessage}`
+      : queryError
+    : status;
 
   function goBack() {
     router.replace("/");
@@ -216,7 +223,7 @@ function AuthContent() {
                 />
               </label>
 
-              {status && <p className="qb-auth-status">{status}</p>}
+              {displayedStatus && <p className="qb-auth-status">{displayedStatus}</p>}
 
               <button type="submit" className="qb-auth-submit" disabled={busy}>
                 {busy ? "Please wait..." : mode === "login" ? "Log in" : "Create profile"}
