@@ -45,6 +45,7 @@ function AuthContent() {
           email: email.trim(),
           password,
           options: {
+            emailRedirectTo: `${window.location.origin}/auth/callback`,
             data: {
               username: username.trim(),
               avatar_url: avatarUrl,
