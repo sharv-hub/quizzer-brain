@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useState, type ChangeEvent, type FormEvent } from "react";
+import { Suspense, useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
@@ -17,19 +17,53 @@ function AuthContent() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [avatarUrl, setAvatarUrl] = useState("");
+  const [otp, setOtp] = useState("");
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
-  const [profileCreated, setProfileCreated] = useState(false);
-  const displayedStatus = queryError
-    ? queryMessage
-      ? `${queryError}: ${queryMessage}`
-      : queryError
-    : status;
+  const [resendingCode, setResendingCode] = useState(false);
+  const [confirmingEmail, setConfirmingEmail] = useState(false);
+  const [confirmationSucceeded, setConfirmationSucceeded] = useState(false);
+  const [sessionChecked, setSessionChecked] = useState(false);
+  const displayedStatus =
+    status ||
+    (queryError
+      ? queryMessage
+        ? `${queryError}: ${queryMessage}`
+        : queryError
+      : "");
 
   function goBack() {
     router.replace("/");
     router.refresh();
   }
+
+  useEffect(() => {
+    let active = true;
+
+    supabase.auth
+      .getSession()
+      .then(({ data, error }) => {
+        if (!active) return;
+        if (error) {
+          setStatus(error.message);
+          setSessionChecked(true);
+        } else if (data.session?.user) {
+          router.replace("/");
+          router.refresh();
+        } else {
+          setSessionChecked(true);
+        }
+      })
+      .catch((error: unknown) => {
+        if (!active) return;
+        setStatus(error instanceof Error ? error.message : "Could not check your account.");
+        setSessionChecked(true);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [router, supabase]);
 
   async function submitAuth(event: FormEvent) {
     event.preventDefault();
@@ -53,7 +87,6 @@ function AuthContent() {
           email: email.trim(),
           password,
           options: {
-            emailRedirectTo: `${window.location.origin}/auth/callback`,
             data: {
               username: username.trim(),
               avatar_url: avatarUrl,
@@ -67,7 +100,8 @@ function AuthContent() {
           router.replace("/");
           router.refresh();
         } else {
-          setProfileCreated(true);
+          setConfirmingEmail(true);
+          setStatus(`We sent a 6-digit confirmation code to ${email.trim()}.`);
         }
       }
     } catch (error) {
@@ -79,6 +113,48 @@ function AuthContent() {
       );
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function submitOtp(event: FormEvent) {
+    event.preventDefault();
+    setStatus("");
+    setBusy(true);
+
+    try {
+      const { error } = await supabase.auth.verifyOtp({
+        email: email.trim(),
+        token: otp,
+        type: "signup",
+      });
+      if (error) throw error;
+
+      setConfirmationSucceeded(true);
+      setStatus("Successfully confirmed!");
+      router.refresh();
+      window.setTimeout(() => router.replace("/"), 1000);
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : "Email confirmation failed.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function resendCode() {
+    setStatus("");
+    setResendingCode(true);
+
+    try {
+      const { error } = await supabase.auth.resend({
+        type: "signup",
+        email: email.trim(),
+      });
+      if (error) throw error;
+      setStatus(`A new confirmation code was sent to ${email.trim()}.`);
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : "Could not resend the confirmation code.");
+    } finally {
+      setResendingCode(false);
     }
   }
 
@@ -99,32 +175,70 @@ function AuthContent() {
     reader.readAsDataURL(file);
   }
 
+  if (!sessionChecked) {
+    return (
+      <main className="qb-auth-page">
+        <section className="qb-auth-page-card">Checking your account...</section>
+      </main>
+    );
+  }
+
   return (
     <main className="qb-auth-page">
       <section className="qb-auth-page-card" aria-labelledby="auth-title">
-        <button type="button" className="qb-auth-back" onClick={goBack} aria-label="Go back">
-          <span aria-hidden="true">←</span> Back
-        </button>
-
-        <div className="qb-auth-brand">
-          <span aria-hidden="true">Q</span>
-          <strong>Quizzer Brain</strong>
-        </div>
-
-        {profileCreated ? (
-          <div className="qb-profile-created" role="status">
-            <span className="qb-profile-created-icon" aria-hidden="true">✓</span>
-            <h1 id="auth-title">Profile created</h1>
+        {confirmingEmail ? (
+          <div className="qb-profile-created">
+            <h1 id="auth-title">Confirm your email</h1>
             <p>
-              Check <strong>{email}</strong> for a confirmation link to finish setting up your
-              profile.
+              Enter the 6-digit code sent to <strong>{email}</strong>.
             </p>
-            <button type="button" className="qb-auth-submit" onClick={goBack}>
-              Return to the app
+            <form onSubmit={submitOtp} className="qb-auth-form qb-auth-page-form">
+              <label htmlFor="signup-otp">6-digit code</label>
+              <input
+                id="signup-otp"
+                type="text"
+                inputMode="numeric"
+                maxLength={6}
+                pattern="[0-9]{6}"
+                autoComplete="one-time-code"
+                value={otp}
+                onChange={(event) => setOtp(event.target.value.replace(/\D/g, "").slice(0, 6))}
+                required
+                disabled={confirmationSucceeded}
+              />
+              {displayedStatus && <p className="qb-auth-status">{displayedStatus}</p>}
+              <button
+                type="submit"
+                className="qb-auth-submit"
+                disabled={busy || confirmationSucceeded}
+              >
+                {confirmationSucceeded
+                  ? "Successfully confirmed!"
+                  : busy
+                    ? "Confirming..."
+                    : "Confirm Email"}
+              </button>
+            </form>
+            <button
+              type="button"
+              className="qb-auth-back"
+              onClick={resendCode}
+              disabled={resendingCode || confirmationSucceeded}
+            >
+              {resendingCode ? "Sending code..." : "Resend code"}
             </button>
           </div>
         ) : (
           <>
+            <button type="button" className="qb-auth-back" onClick={goBack} aria-label="Go back">
+              <span aria-hidden="true">←</span> Back
+            </button>
+
+            <div className="qb-auth-brand">
+              <span aria-hidden="true">Q</span>
+              <strong>Quizzer Brain</strong>
+            </div>
+
             <h1 id="auth-title">
               {mode === "login" ? "Welcome back" : "Create your profile"}
             </h1>

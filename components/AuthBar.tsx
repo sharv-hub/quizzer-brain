@@ -20,6 +20,7 @@ export function AuthBar({ onAuthChange }: { onAuthChange?: (user: User | null) =
 
   useEffect(() => {
     let active = true;
+    let authStateEventReceived = false;
 
     const syncUser = (nextUser: User | null) => {
       if (!active) return;
@@ -28,17 +29,22 @@ export function AuthBar({ onAuthChange }: { onAuthChange?: (user: User | null) =
       setLoading(false);
     };
 
-    // 1. Check current session immediately (picks up newly confirmed signups fast)
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!active) return;
+      authStateEventReceived = true;
+      setAuthError("");
+      syncUser(session?.user ?? null);
+    });
+
     supabase.auth
       .getSession()
       .then(({ data }) => {
-        if (!active) return;
+        if (!active || authStateEventReceived) return;
         if (data.session?.user) {
           syncUser(data.session.user);
         } else {
-          // Fallback to server-verified getUser()
           return supabase.auth.getUser().then(({ data: userData, error }) => {
-            if (!active) return;
+            if (!active || authStateEventReceived) return;
             if (error && !error.message.toLowerCase().includes("session missing")) {
               setAuthError(error.message);
             }
@@ -47,17 +53,10 @@ export function AuthBar({ onAuthChange }: { onAuthChange?: (user: User | null) =
         }
       })
       .catch((error: unknown) => {
-        if (!active) return;
+        if (!active || authStateEventReceived) return;
         setAuthError(error instanceof Error ? error.message : "Could not load your account.");
         setLoading(false);
       });
-
-    // 2. Live listener for signup / login / logout / token refresh
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (!active) return;
-      setAuthError("");
-      syncUser(session?.user ?? null);
-    });
 
     return () => {
       active = false;
