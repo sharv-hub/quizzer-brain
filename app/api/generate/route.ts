@@ -1,21 +1,8 @@
 ﻿import { NextResponse } from "next/server";
 import { GoogleGenAI } from "@google/genai";
-import { z } from "zod";
+import { StudyPackSchema } from "@/lib/studyPack";
 
 const MODELS = ["gemini-3.5-flash-lite", "gemini-2.5-flash"] as const;
-
-const StudyPackSchema = z.object({
-  summary: z.string(),
-  detectedTopics: z.array(z.string()).default([]),
-  flashcards: z.array(z.object({ front: z.string(), back: z.string(), tag: z.string().optional() })).default([]),
-  quiz: z.array(z.object({
-    id: z.union([z.string(), z.number()]).transform(String).optional(),
-    question: z.string(),
-    options: z.array(z.string()).min(2),
-    answerIndex: z.coerce.number().int().min(0),
-    explanation: z.string().optional(),
-  })).default([]),
-});
 
 function isTransientError(err: unknown): boolean {
   const msg = err instanceof Error ? err.message : String(err);

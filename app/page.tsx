@@ -4,26 +4,11 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import type { User } from "@supabase/supabase-js";
 import { useRouter } from "next/navigation";
 import { AuthBar } from "@/components/AuthBar";
-import { RaccoonGoodJob, pickFeedbackWord } from "@/components/RaccoonGoodJob";
 import { InfoModal, type InfoTab } from "@/components/InfoModal";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import { loadStudyPack, saveStudyPack, type StudyPack } from "@/lib/studyPack";
 
 type Difficulty = "Easy" | "Medium" | "Hard" | "Exam";
-type Flashcard = { front: string; back: string; tag?: string };
-type QuizQuestion = {
-  id?: string;
-  question: string;
-  options: string[];
-  answerIndex: number;
-  explanation?: string;
-  theme?: string;
-};
-type StudyPack = {
-  summary: string;
-  detectedTopics: string[];
-  flashcards: Flashcard[];
-  quiz: QuizQuestion[];
-};
 type SavedPackRow = {
   id: string;
   title: string;
@@ -74,12 +59,6 @@ export default function HomePage() {
   const [pvpError, setPvpError] = useState("");
   const [pvpMenuOpen, setPvpMenuOpen] = useState(false);
   const [pvpChoice, setPvpChoice] = useState<"join" | "create" | null>(null);
-  const [activeTab, setActiveTab] = useState<"flashcards" | "quiz">("flashcards");
-  const [flippedCards, setFlippedCards] = useState<Record<number, boolean>>({});
-  const [selectedAnswers, setSelectedAnswers] = useState<Record<number, number>>({});
-  const [revealedQuiz, setRevealedQuiz] = useState<Record<number, boolean>>({});
-  const [quizStartMs, setQuizStartMs] = useState<number | null>(null);
-  const [elapsedSec, setElapsedSec] = useState(0);
 
   const loadSavedPacks = useCallback(async () => {
     setLoadingPacks(true);
@@ -104,14 +83,12 @@ export default function HomePage() {
   }, [user, loadSavedPacks]);
 
   useEffect(() => {
-    if (activeTab !== "quiz" || !pack?.quiz?.length) return;
-    const start = quizStartMs ?? Date.now();
-    if (!quizStartMs) setQuizStartMs(start);
-    const id = window.setInterval(() => {
-      setElapsedSec(Math.floor((Date.now() - start) / 1000));
-    }, 1000);
-    return () => window.clearInterval(id);
-  }, [activeTab, pack, quizStartMs]);
+    const frame = window.requestAnimationFrame(() => {
+      const savedPack = loadStudyPack();
+      if (savedPack) setPack(savedPack);
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, []);
 
   const filteredPacks = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -185,11 +162,15 @@ export default function HomePage() {
       }
 
       setPack(data);
-      setFlippedCards({});
-      setSelectedAnswers({});
-      setRevealedQuiz({});
-      setQuizStartMs(Date.now());
-      setElapsedSec(0);
+      try {
+        saveStudyPack(data);
+      } catch (storageError) {
+        setError(
+          `Generated the pack, but could not save it for this tab's refresh: ${
+            storageError instanceof Error ? storageError.message : "Session storage is unavailable."
+          }`
+        );
+      }
       await savePackToSupabase(data, difficulty);
     } catch {
       setError("Network error while generating study pack.");
@@ -294,22 +275,6 @@ export default function HomePage() {
       setPvpLoading(false);
     }
   }
-
-  const quizScore = useMemo(() => {
-    if (!pack?.quiz?.length) return { correct: 0, total: 0 };
-    let correct = 0;
-    pack.quiz.forEach((q, i) => {
-      if (selectedAnswers[i] === q.answerIndex) correct += 1;
-    });
-    return { correct, total: pack.quiz.length };
-  }, [pack, selectedAnswers]);
-
-  const mistakeCount = useMemo(() => {
-    if (!pack?.quiz?.length) return 0;
-    return Object.keys(selectedAnswers).filter(
-      (k) => selectedAnswers[Number(k)] !== pack.quiz[Number(k)]?.answerIndex
-    ).length;
-  }, [pack, selectedAnswers]);
 
   const noteStats = useMemo(() => {
     const words = notesText.trim() ? notesText.trim().split(/\s+/).length : 0;
@@ -565,6 +530,47 @@ export default function HomePage() {
           </div>
         </form>
 
+        {pack && (
+          <section className="mt-6 grid gap-4 md:grid-cols-2" aria-label="Choose a study mode">
+            <button
+              type="button"
+              onClick={() => router.push("/flashcards")}
+              className="group rounded-3xl bg-gradient-to-r from-violet-600 to-fuchsia-600 p-[2px] text-left shadow-lg shadow-violet-500/15 transition hover:-translate-y-1 hover:shadow-xl"
+            >
+              <span className="flex h-full items-center justify-between gap-4 rounded-[calc(1.5rem-2px)] bg-white p-6">
+                <span>
+                  <span className="block text-2xl font-black text-slate-950">Flashcards</span>
+                  <span className="mt-1 block text-sm text-slate-600">Flip through your generated study cards.</span>
+                  <span className="mt-3 inline-flex rounded-full bg-violet-100 px-3 py-1 text-xs font-extrabold text-violet-800">
+                    {pack.flashcards.length} cards
+                  </span>
+                </span>
+                <span aria-hidden="true" className="text-4xl font-light text-violet-600 transition-transform group-hover:translate-x-1">
+                  →
+                </span>
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => router.push("/quiz")}
+              className="group rounded-3xl bg-gradient-to-r from-violet-600 to-fuchsia-600 p-[2px] text-left shadow-lg shadow-fuchsia-500/15 transition hover:-translate-y-1 hover:shadow-xl"
+            >
+              <span className="flex h-full items-center justify-between gap-4 rounded-[calc(1.5rem-2px)] bg-white p-6">
+                <span>
+                  <span className="block text-2xl font-black text-slate-950">Quiz</span>
+                  <span className="mt-1 block text-sm text-slate-600">Test what you know, one question at a time.</span>
+                  <span className="mt-3 inline-flex rounded-full bg-fuchsia-100 px-3 py-1 text-xs font-extrabold text-fuchsia-800">
+                    {pack.quiz.length} questions
+                  </span>
+                </span>
+                <span aria-hidden="true" className="text-4xl font-light text-fuchsia-600 transition-transform group-hover:translate-x-1">
+                  →
+                </span>
+              </span>
+            </button>
+          </section>
+        )}
+
         <section className="qb-feature-strip pop-in" aria-label="Study features">
           <div className="qb-feature">
             <span className="qb-feature-icon">ϟ</span>
@@ -606,10 +612,6 @@ export default function HomePage() {
                   : "Sign in with your email link above to persist and reload packs across devices."}
               </p>
             </div>
-            {activeTab === "quiz" && pvpError && (
-              <p className="qb-pvp-error" role="alert">{pvpError}</p>
-            )}
-
             {user && (
               <div className="flex items-center gap-2">
                 <input
@@ -638,11 +640,18 @@ export default function HomePage() {
                     type="button"
                     onClick={() => {
                       setPack(row.payload);
-                      setFlippedCards({});
-                      setSelectedAnswers({});
-                      setRevealedQuiz({});
-                      setQuizStartMs(Date.now());
-                      setElapsedSec(0);
+                      setError("");
+                      try {
+                        saveStudyPack(row.payload);
+                      } catch (storageError) {
+                        setError(
+                          `Loaded the pack, but could not save it for this tab's refresh: ${
+                            storageError instanceof Error
+                              ? storageError.message
+                              : "Session storage is unavailable."
+                          }`
+                        );
+                      }
                       setSaveNotice(`Loaded "${row.title}".`);
                     }}
                     className={`${TILE_THEMES[idx % TILE_THEMES.length]} rounded-2xl p-5 text-left shadow-md`}
@@ -665,199 +674,6 @@ export default function HomePage() {
                 ))}
           </div>
         </section>
-
-        {pack && (
-          <section className="pop-in mt-6 space-y-5">
-            <div className="card-coral space-y-2.5 p-6">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-xl font-black text-slate-950">Summary</h2>
-                <div className="flex flex-wrap gap-2">
-                  {pack.detectedTopics?.map((topic) => (
-                    <span
-                      key={topic}
-                      className="rounded-full bg-violet-200 px-3.5 py-1 text-xs font-black text-violet-950"
-                    >
-                      {topic}
-                    </span>
-                  ))}
-                </div>
-              </div>
-              <p className="text-base leading-relaxed text-slate-800">{pack.summary}</p>
-            </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="inline-flex rounded-full border border-violet-300 bg-white p-1">
-                <button
-                  type="button"
-                  onClick={() => setActiveTab("flashcards")}
-                  className={`rounded-full px-5 py-2 text-sm font-extrabold ${
-                    activeTab === "flashcards" ? "bg-violet-600 text-white" : "text-slate-700"
-                  }`}
-                >
-                  Flashcards ({pack.flashcards?.length ?? 0})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab("quiz")}
-                  className={`rounded-full px-5 py-2 text-sm font-extrabold ${
-                    activeTab === "quiz" ? "bg-violet-600 text-white" : "text-slate-700"
-                  }`}
-                >
-                  Quiz ({pack.quiz?.length ?? 0})
-                </button>
-              </div>
-
-              {activeTab === "quiz" && (
-                <div className="flex flex-wrap items-center gap-2">
-                  {pvpError && (
-                    <p className="qb-pvp-error" role="alert">{pvpError}</p>
-                  )}
-                  {quizScore.total > 0 && (
-                    <span className="rounded-full bg-emerald-200 px-4 py-1.5 text-sm font-black text-emerald-950">
-                      Score: {quizScore.correct} / {quizScore.total}
-                    </span>
-                  )}
-                </div>
-              )}
-            </div>
-
-            {activeTab === "flashcards" ? (
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {pack.flashcards?.map((card, idx) => {
-                  const flipped = !!flippedCards[idx];
-                  return (
-                    <button
-                      key={idx}
-                      type="button"
-                      onClick={() => setFlippedCards((p) => ({ ...p, [idx]: !p[idx] }))}
-                      className="perspective-1000 min-h-[210px] w-full text-left"
-                    >
-                      <div
-                        className={`preserve-3d relative min-h-[210px] w-full transition-transform duration-500 ${
-                          flipped ? "rotate-y-180" : ""
-                        }`}
-                      >
-                        <div
-                          className={`backface-hidden ${TILE_THEMES[idx % TILE_THEMES.length]} absolute inset-0 flex flex-col justify-between rounded-3xl p-6 shadow-lg`}
-                        >
-                          <span className="text-xs font-black uppercase tracking-wider opacity-95">
-                            {card.tag || "Prompt"} · Tap to flip
-                          </span>
-                          <p className="text-base font-extrabold leading-snug">{card.front}</p>
-                          <span className="text-xs opacity-85">Front</span>
-                        </div>
-                        <div className="backface-hidden rotate-y-180 absolute inset-0 flex flex-col justify-between rounded-3xl border-2 border-emerald-400 bg-emerald-50 p-6 text-slate-950 shadow-lg">
-                          <span className="text-xs font-black uppercase tracking-wider text-emerald-800">
-                            Answer · Tap to flip back
-                          </span>
-                          <p className="text-base font-bold leading-snug">{card.back}</p>
-                          <span className="text-xs text-slate-600">Back</span>
-                        </div>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            ) : (
-              <div className="space-y-4">
-                {pack.quiz?.map((q, qIdx) => {
-                  const chosen = selectedAnswers[qIdx];
-                  const revealed = !!revealedQuiz[qIdx] || chosen !== undefined;
-                  return (
-                    <div key={q.id ?? qIdx} className="card-sky space-y-3 p-6">
-                      <p className="text-base font-black text-slate-950">
-                        {qIdx + 1}. {q.question}
-                      </p>
-                      <div className="grid gap-2.5 sm:grid-cols-2">
-                        {q.options?.map((opt, oIdx) => {
-                          const isCorrect = q.answerIndex === oIdx;
-                          const isSelected = chosen === oIdx;
-                          let cls = "border-slate-300 bg-white text-slate-900";
-                          if (revealed && isCorrect) cls = "border-emerald-600 bg-emerald-200 text-emerald-950";
-                          else if (revealed && isSelected && !isCorrect)
-                            cls = "border-rose-600 bg-rose-200 text-rose-950";
-                          return (
-                            <button
-                              key={oIdx}
-                              type="button"
-                              onClick={() => {
-                                setSelectedAnswers((p) => ({ ...p, [qIdx]: oIdx }));
-                                setRevealedQuiz((p) => ({ ...p, [qIdx]: true }));
-                              }}
-                              className={`qb-option-btn ${cls}`}
-                            >
-                              {opt}
-                            </button>
-                          );
-                        })}
-                      </div>
-                      {revealed && chosen !== undefined && (
-                        <RaccoonGoodJob
-                          isCorrect={chosen === q.answerIndex}
-                          word={pickFeedbackWord(chosen === q.answerIndex, qIdx + chosen)}
-                          detail={
-                            chosen === q.answerIndex
-                              ? "Light & Raccoon approve."
-                              : `Correct answer: ${q.options?.[q.answerIndex] ?? ""}`
-                          }
-                        />
-                      )}
-                      {revealed && q.explanation && (
-                        <p className="rounded-xl bg-violet-100 px-4 py-2.5 text-sm text-slate-800">
-                          {q.explanation}
-                        </p>
-                      )}
-                    </div>
-                  );
-                })}
-
-                <div className="card-coral space-y-3 p-6">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h3 className="text-xl font-black text-slate-950">Quiz Analytics</h3>
-                    <span className="rounded-full bg-violet-200 px-4 py-1 text-sm font-black text-violet-950">
-                      Time Taken: {Math.floor(elapsedSec / 60)}m {elapsedSec % 60}s
-                    </span>
-                  </div>
-                  <div className="grid gap-3 sm:grid-cols-3">
-                    <div className="rounded-2xl border border-emerald-300 bg-emerald-100 p-4">
-                      <p className="text-xs font-black uppercase text-emerald-800">Total Marks</p>
-                      <p className="text-2xl font-black text-emerald-950">
-                        {quizScore.correct} / {quizScore.total}
-                      </p>
-                    </div>
-                    <div className="rounded-2xl border border-rose-300 bg-rose-100 p-4">
-                      <p className="text-xs font-black uppercase text-rose-800">Mistakes</p>
-                      <p className="text-2xl font-black text-rose-950">{mistakeCount}</p>
-                    </div>
-                    <div className="rounded-2xl border border-sky-300 bg-sky-100 p-4">
-                      <p className="text-xs font-black uppercase text-sky-800">Time Taken</p>
-                      <p className="text-2xl font-black text-sky-950">{elapsedSec}s</p>
-                    </div>
-                  </div>
-                  {mistakeCount > 0 && (
-                    <div className="space-y-1.5 pt-2">
-                      <p className="text-sm font-black text-rose-900">Mistake Breakdown:</p>
-                      {pack.quiz.map((q, idx) => {
-                        const pick = selectedAnswers[idx];
-                        if (pick === undefined || pick === q.answerIndex) return null;
-                        return (
-                          <p
-                            key={idx}
-                            className="rounded-xl border border-rose-200 bg-white/80 px-3.5 py-2 text-sm text-slate-800"
-                          >
-                            Q{idx + 1}: You picked{" "}
-                            <span className="font-bold text-rose-700">{q.options?.[pick]}</span> · Right:{" "}
-                            <span className="font-bold text-emerald-700">{q.options?.[q.answerIndex]}</span>
-                          </p>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-              </div>
-            )}
-          </section>
-        )}
 
         <InfoModal tab={infoModal} onClose={() => setInfoModal(null)} />
       </div>
