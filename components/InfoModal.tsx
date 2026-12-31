@@ -56,6 +56,11 @@ export function InfoModal({ tab, onClose }: { tab: InfoTab; onClose: () => void 
           {content.body.map((line) => (
             <p key={line}>{line}</p>
           ))}
+          {tab === "about" && (
+            <p className="border-t border-violet-100 pt-3 font-bold bg-gradient-to-r from-violet-600 to-fuchsia-600 bg-clip-text text-transparent">
+              Built by Sharvesh
+            </p>
+          )}
         </div>
       </div>
     </div>
