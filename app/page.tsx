@@ -26,6 +26,7 @@ const DIFFICULTY_STYLES: Record<Difficulty, { bg: string; color: string; border:
 };
 
 const DIFFICULTIES: Difficulty[] = ["Easy", "Medium", "Hard", "Exam"];
+const QUESTION_COUNT_PRESETS = [5, 10, 20, 50, 100];
 const TILE_THEMES = ["theme-violet", "theme-ocean", "theme-amber", "theme-emerald"];
 const DEMO_SHELF_SLOTS = [
   { label: "Saved packs", sub: "Physics & Motion" },
@@ -44,6 +45,7 @@ export default function HomePage() {
   const [notesText, setNotesText] = useState("");
   const [focusTopic, setFocusTopic] = useState("");
   const [difficulty, setDifficulty] = useState<Difficulty>("Medium");
+  const [questionCount, setQuestionCount] = useState(10);
 
   const [pack, setPack] = useState<StudyPack | null>(null);
   const [loading, setLoading] = useState(false);
@@ -153,6 +155,7 @@ export default function HomePage() {
       if (notesText.trim()) formData.append("notes", notesText.trim());
       if (focusTopic.trim()) formData.append("focusTopic", focusTopic.trim());
       formData.append("difficulty", difficulty);
+      formData.append("questionCount", String(questionCount));
 
       const res = await fetch("/api/generate", { method: "POST", body: formData });
       const data = (await res.json()) as StudyPack & { error?: string };
@@ -514,6 +517,53 @@ export default function HomePage() {
                       </button>
                     );
                   })}
+                </div>
+                <div className="space-y-2 border-t border-violet-200/70 pt-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <label htmlFor="question-count" className="text-sm font-extrabold text-slate-950">
+                      No. of Questions
+                    </label>
+                    <span className="text-xs font-black text-violet-800">
+                      {questionCount} {questionCount === 1 ? "question" : "questions"}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <input
+                      id="question-count"
+                      type="number"
+                      min={1}
+                      max={100}
+                      step={1}
+                      value={questionCount}
+                      onChange={(event) => {
+                        const nextCount = event.currentTarget.valueAsNumber;
+                        if (Number.isFinite(nextCount)) {
+                          setQuestionCount(Math.min(100, Math.max(1, Math.trunc(nextCount))));
+                        }
+                      }}
+                      className="h-10 w-20 shrink-0 rounded-xl border-2 border-violet-300 bg-white px-2 text-center text-sm font-bold text-slate-900 focus:border-violet-600 focus:outline-none"
+                    />
+                    <div className="grid min-w-0 flex-1 grid-cols-5 gap-1">
+                      {QUESTION_COUNT_PRESETS.map((count) => {
+                        const active = questionCount === count;
+                        return (
+                          <button
+                            key={count}
+                            type="button"
+                            onClick={() => setQuestionCount(count)}
+                            aria-pressed={active}
+                            className={`rounded-full border px-1 py-2 text-[10px] font-extrabold transition sm:text-xs ${
+                              active
+                                ? "border-violet-700 bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white shadow-sm"
+                                : "border-violet-200 bg-white text-violet-800 hover:border-fuchsia-300 hover:bg-fuchsia-50"
+                            }`}
+                          >
+                            {count}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
                 </div>
               </div>
 

@@ -42,13 +42,21 @@ export async function POST(req: Request) {
     const notes = String(formData.get("notes") ?? "").trim();
     const focusTopic = String(formData.get("focusTopic") ?? "").trim();
     const difficulty = String(formData.get("difficulty") ?? "Medium").trim();
+    const rawQuestionCount = formData.get("questionCount");
+    const parsedQuestionCount =
+      typeof rawQuestionCount === "string" && rawQuestionCount.trim() !== ""
+        ? Number(rawQuestionCount)
+        : Number.NaN;
+    const questionCount = Number.isInteger(parsedQuestionCount)
+      ? Math.min(100, Math.max(1, parsedQuestionCount))
+      : 10;
 
     if (!notes && !(file instanceof File)) {
       return NextResponse.json({ error: "Provide notes text or upload an image/PDF." }, { status: 400 });
     }
 
     const contents: Array<string | { inlineData: { data: string; mimeType: string } }> = [
-      `Create a JSON study pack with keys: summary (string), detectedTopics (string[]), flashcards ({front, back, tag}[]), quiz ({id, question, options, answerIndex, explanation}[]). Difficulty: ${difficulty}.${focusTopic ? ` Focus topic: ${focusTopic}.` : ""}`,
+      `Create a JSON study pack with keys: summary (string), detectedTopics (string[]), flashcards ({front, back, tag}[]), quiz ({id, question, options, answerIndex, explanation}[]). The quiz array MUST contain exactly ${questionCount} questions (no more and no fewer). Difficulty: ${difficulty}.${focusTopic ? ` Focus topic: ${focusTopic}.` : ""}`,
     ];
     if (notes) contents.push(`Notes:\n${notes}`);
     if (file instanceof File && file.size > 0) {
@@ -59,7 +67,14 @@ export async function POST(req: Request) {
     const ai = new GoogleGenAI({ apiKey });
     const response = await generateWithRetry(ai, contents);
     const cleaned = (response.text ?? "").replace(/^```json\s*/i, "").replace(/^```\s*/i, "").replace(/\s*```$/, "").trim();
-    return NextResponse.json(StudyPackSchema.parse(JSON.parse(cleaned)));
+    const studyPack = StudyPackSchema.parse(JSON.parse(cleaned));
+    if (studyPack.quiz.length !== questionCount) {
+      return NextResponse.json(
+        { error: `Generated ${studyPack.quiz.length} quiz questions; expected ${questionCount}. Please try again.` },
+        { status: 502 }
+      );
+    }
+    return NextResponse.json(studyPack);
   } catch (err: unknown) {
     if (isTransientError(err)) {
       return NextResponse.json({ error: "Quizzer Brain's model is busy right now—try again in a few seconds." }, { status: 503 });
