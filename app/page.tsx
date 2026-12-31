@@ -597,7 +597,7 @@ export default function HomePage() {
           </div>
         </section>
 
-        <section className="qb-saved-section card-sky pop-in relative z-0 space-y-4 p-6">
+        <section id="saved-packs" className="qb-saved-section card-sky pop-in relative z-0 space-y-4 p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="flex items-center gap-2 text-xl font-black text-slate-950">
