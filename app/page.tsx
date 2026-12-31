@@ -409,7 +409,11 @@ export default function HomePage() {
           </div>
         </header>
 
-        <form onSubmit={handleGenerate} className="qb-grid pop-in">
+        <form
+          onSubmit={handleGenerate}
+          className="qb-grid pop-in relative z-10 items-start"
+          style={{ height: "auto" }}
+        >
           <div className="qb-col-left">
             <div className="card-coral space-y-3 p-5">
               <div className="flex items-center justify-between">
@@ -453,7 +457,7 @@ export default function HomePage() {
           </div>
 
           <div className="qb-col-mid">
-            <div className="card-coral flex flex-1 flex-col p-5">
+            <div className="card-coral flex flex-1 flex-col overflow-hidden p-5">
               <div className="mb-3 flex items-center justify-between">
                 <label className="text-base font-extrabold text-slate-950">Or Paste Notes</label>
                 <span className="text-xs font-bold text-rose-800/80">
@@ -464,7 +468,7 @@ export default function HomePage() {
                 value={notesText}
                 onChange={(e) => setNotesText(e.target.value)}
                 placeholder="Paste lecture notes, formulas, or key definitions..."
-                className="qb-textarea flex-1"
+                className="qb-textarea max-h-60 flex-1 resize-y"
               />
             </div>
           </div>
@@ -531,7 +535,7 @@ export default function HomePage() {
         </form>
 
         {pack && (
-          <section className="mt-6 grid gap-4 md:grid-cols-2" aria-label="Choose a study mode">
+          <section className="relative z-0 mt-6 grid gap-4 md:grid-cols-2" aria-label="Choose a study mode">
             <button
               type="button"
               onClick={() => router.push("/flashcards")}
@@ -571,7 +575,7 @@ export default function HomePage() {
           </section>
         )}
 
-        <section className="qb-feature-strip pop-in" aria-label="Study features">
+        <section className="qb-feature-strip pop-in relative z-0" aria-label="Study features">
           <div className="qb-feature">
             <span className="qb-feature-icon">ϟ</span>
             <div><strong>Smart Study Packs</strong><small>Personalized learning</small></div>
@@ -593,7 +597,7 @@ export default function HomePage() {
           </div>
         </section>
 
-        <section className="qb-saved-section card-sky pop-in space-y-4 p-6">
+        <section className="qb-saved-section card-sky pop-in relative z-0 space-y-4 p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="flex items-center gap-2 text-xl font-black text-slate-950">
