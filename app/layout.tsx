@@ -1,4 +1,5 @@
 ﻿import type { Metadata } from "next";
+import Link from "next/link";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 
@@ -23,7 +24,18 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col">
+        {children}
+        <footer className="mt-auto border-t border-violet-200/70 bg-white/55 px-6 py-4 text-center text-sm text-slate-600">
+          Built by Sharvesh{" "}
+          <Link
+            href="/about"
+            className="font-semibold text-violet-700 underline-offset-4 hover:underline"
+          >
+            About
+          </Link>
+        </footer>
+      </body>
     </html>
   );
 }
