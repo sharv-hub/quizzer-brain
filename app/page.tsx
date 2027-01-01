@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import type { User } from "@supabase/supabase-js";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AuthBar } from "@/components/AuthBar";
 import { InfoModal, type InfoTab } from "@/components/InfoModal";
@@ -318,6 +319,12 @@ export default function HomePage() {
             <button type="button" onClick={() => setInfoModal("help")} className="qb-nav-btn">
               <span aria-hidden="true">?</span> Help
             </button>
+            <Link
+              href="/rate"
+              className="qb-nav-btn"
+            >
+              ★ Rate
+            </Link>
           </nav>
 
           <div className="qb-header-actions">
