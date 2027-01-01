@@ -14,6 +14,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
+  verification: { google: "PASTE_GOOGLE_VERIFICATION_TOKEN_HERE" },
   title: "Quizzer Brain",
   description: "Turn handwritten notes, slides, or text into 3D flashcards, quizzes, and saved packs.",
 };
