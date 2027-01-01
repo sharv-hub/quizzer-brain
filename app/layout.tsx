@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { SITE_URL } from "@/lib/site";
 import { Geist, Geist_Mono } from "next/font/google";
 import { WelcomeScreen } from "@/components/WelcomeScreen";
 import "./globals.css";
@@ -14,6 +15,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
+  alternates: { canonical: "/" },
   verification: { google: "PASTE_GOOGLE_VERIFICATION_TOKEN_HERE" },
   title: "Quizzer Brain",
   description: "Turn handwritten notes, slides, or text into 3D flashcards, quizzes, and saved packs.",
