@@ -144,9 +144,11 @@ export default function PvpRoomPage() {
   const currentIndexRef = useRef(0);
   const nicknameRef = useRef(nickname);
   const walletRef = useRef(wallet);
-  currentIndexRef.current = currentIndex;
-  nicknameRef.current = nickname;
-  walletRef.current = wallet;
+  useEffect(() => {
+    currentIndexRef.current = currentIndex;
+    nicknameRef.current = nickname;
+    walletRef.current = wallet;
+  }, [currentIndex, nickname, wallet]);
 
   const rewardedQuestionsRef = useRef<Set<number>>(new Set());
   const hintedQuestionsRef = useRef<Set<number>>(new Set());
