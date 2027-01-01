@@ -234,6 +234,14 @@ export default function HomePage() {
     }));
 
     try {
+      const {
+        data: { user: authenticatedUser },
+      } = await supabase.auth.getUser();
+      if (!authenticatedUser?.id) {
+        router.push("/auth?mode=login");
+        return;
+      }
+
       for (let attempt = 0; attempt < 5; attempt += 1) {
         const bytes = new Uint8Array(6);
         crypto.getRandomValues(bytes);
@@ -245,7 +253,7 @@ export default function HomePage() {
           .from("pvp_rooms")
           .insert({
             code,
-            host_id: user?.id ?? null,
+            host_id: authenticatedUser.id,
             guest_id: null,
             status: "waiting",
             pack_payload: questions,
@@ -263,7 +271,9 @@ export default function HomePage() {
           return;
         }
         if (roomError?.code !== "23505") {
-          setPvpError(`Could not create the duel room: ${roomError?.message ?? "Unknown error."}`);
+          setPvpError(
+            `Could not create the duel room: ${roomError?.message || "Please try again."}`
+          );
           return;
         }
       }

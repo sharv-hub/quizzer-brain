@@ -31,7 +31,7 @@ export function WelcomeScreen() {
 
   return (
     <div
-      className={`fixed inset-0 z-[100] flex min-h-dvh items-center justify-center overflow-x-hidden overflow-y-auto bg-gradient-to-br from-[#eee7ff] via-[#fbf9ff] to-[#f5efff] px-5 py-10 transition-opacity duration-500 ease-out ${
+      className={`fixed inset-0 z-50 flex h-screen w-screen items-center justify-center overflow-hidden bg-gradient-to-br from-[#eee7ff] via-[#fbf9ff] to-[#f5efff] px-4 py-8 transition-opacity duration-500 ease-out ${
         isClosing ? "pointer-events-none opacity-0" : "opacity-100"
       }`}
     >
@@ -115,7 +115,7 @@ export function WelcomeScreen() {
           <div className="absolute -right-6 -top-6 flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-br from-violet-500 to-violet-700 text-3xl font-black text-white shadow-lg shadow-violet-500/40">?</div>
         </div>
 
-        <div className="absolute bottom-[31%] right-[3%] h-60 w-60 lg:right-[5%]">
+        <div className="absolute bottom-16 right-[3%] h-60 w-60 lg:right-[5%]">
           <svg className="absolute inset-0 h-full w-full" viewBox="0 0 160 160" fill="none">
             <ellipse cx="80" cy="82" rx="68" ry="28" transform="rotate(-28 80 82)" stroke="#A78BFA" strokeWidth="2" />
             <path d="M58 45c-12-9-29 1-27 16-13 7-13 26 0 33-3 15 12 27 26 21 8 14 28 13 35 0 16 5 29-9 24-24 12-10 7-29-7-32-1-15-18-23-30-14-6-7-15-8-21 0Z" fill="url(#brain-fill)" stroke="#6D28D9" strokeWidth="3" />
@@ -131,9 +131,9 @@ export function WelcomeScreen() {
           </svg>
         </div>
       </div>
-      <section className="relative z-10 my-auto flex min-h-[500px] w-full max-w-[790px] flex-col justify-center rounded-[3.25rem] border-[3px] border-violet-100 bg-white px-7 py-10 text-center shadow-[0_14px_50px_rgba(125,77,222,0.18)] sm:min-h-[545px] sm:px-12 sm:py-8 xl:-translate-y-[92px]">
-        <div className="relative mx-auto mb-6 h-32 w-32">
-          <svg className="absolute -top-1 left-1/2 h-12 w-36 -translate-x-1/2" viewBox="0 0 112 36" fill="none" aria-hidden="true">
+      <section className="relative z-10 flex w-full max-w-[790px] flex-col justify-center rounded-3xl border-[3px] border-violet-100 bg-white px-8 py-10 text-center shadow-[0_14px_50px_rgba(125,77,222,0.18)] md:px-14 md:py-12">
+        <div className="relative mx-auto mb-5 h-32 w-32">
+          <svg className="absolute top-0 left-1/2 h-12 w-36 -translate-x-1/2" viewBox="0 0 112 36" fill="none" aria-hidden="true">
             <path d="M56 2v7M27 8l4 7m54-7-4 7M42 3l2 7m26-7-2 7" stroke="#FBBF24" strokeWidth="2.5" strokeLinecap="round" />
             <path d="m17 20 2 5 5 2-5 2-2 5-2-5-5-2 5-2 2-5Zm78-2 2 5 5 2-5 2-2 5-2-5-5-2 5-2 2-5Z" fill="#FCD34D" />
           </svg>
@@ -148,7 +148,7 @@ export function WelcomeScreen() {
             <span className="bg-gradient-to-r from-[#7c2ae8] to-[#b224ef] bg-clip-text text-transparent">Brain</span>
           </span>
         </h1>
-        <div className="mx-auto mt-8 flex w-full max-w-[630px] items-center gap-4">
+        <div className="mx-auto mt-5 flex w-full max-w-[630px] items-center gap-4">
           <span className="h-px flex-1 bg-violet-200" />
           <p className="text-sm leading-6 text-slate-600 sm:whitespace-nowrap sm:text-[21px]">
             Turn notes and whiteboards into flashcards &amp; quizzes
@@ -159,7 +159,7 @@ export function WelcomeScreen() {
           type="button"
           onClick={continueToApp}
           disabled={isClosing}
-          className="mt-8 inline-flex min-h-20 items-center gap-4 self-center rounded-full bg-gradient-to-r from-[#7c2ae8] to-[#d020b4] px-12 py-5 text-lg font-extrabold text-white shadow-[0_12px_24px_rgba(168,55,235,0.35)] transition duration-200 hover:-translate-y-1 hover:shadow-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-violet-600 disabled:cursor-default sm:text-xl"
+          className="mt-5 inline-flex min-h-20 items-center gap-4 self-center rounded-full bg-gradient-to-r from-[#7c2ae8] to-[#d020b4] px-12 py-5 text-lg font-extrabold text-white shadow-[0_12px_24px_rgba(168,55,235,0.35)] transition duration-200 hover:-translate-y-1 hover:shadow-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-violet-600 disabled:cursor-default sm:text-xl"
         >
           <span>Click to continue</span>
           <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" aria-hidden="true">
