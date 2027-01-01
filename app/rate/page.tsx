@@ -25,14 +25,19 @@ export default function RatePage() {
   const [ratingsError, setRatingsError] = useState("");
   const [isAdmin, setIsAdmin] = useState(false);
 
+  const getCurrentUser = useCallback(async () => {
+    const { data, error } = await supabase.auth.getUser();
+    if (error && error.name !== "AuthSessionMissingError") throw error;
+    return data.user;
+  }, [supabase]);
+
   const loadRatings = useCallback(async () => {
     try {
-      const { data: userData, error: authError } = await supabase.auth.getUser();
-      if (authError) throw authError;
+      const user = await getCurrentUser();
 
-      const adminEmail = process.env.NEXT_PUBLIC_ADMIN_EMAIL?.trim().toLowerCase();
-      const userEmail = userData.user?.email?.trim().toLowerCase();
-      const admin = Boolean(adminEmail && userEmail && userEmail === adminEmail);
+      const userEmail = user?.email?.toLowerCase();
+      const adminEmail = process.env.NEXT_PUBLIC_ADMIN_EMAIL?.toLowerCase();
+      const admin = Boolean(userEmail && userEmail === adminEmail);
       setIsAdmin(admin);
 
       if (admin) {
@@ -59,7 +64,7 @@ export default function RatePage() {
     } finally {
       setLoadingRatings(false);
     }
-  }, [supabase]);
+  }, [getCurrentUser, supabase]);
 
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => {
@@ -79,11 +84,10 @@ export default function RatePage() {
     setSubmitMessage("");
 
     try {
-      const { data: userData, error: authError } = await supabase.auth.getUser();
-      if (authError) throw authError;
+      const user = await getCurrentUser();
 
       const { error } = await supabase.from("reviews").insert({
-        user_id: userData.user?.id ?? null,
+        user_id: user?.id ?? null,
         name: name.trim() || "Anonymous",
         rating,
         comment: comment.trim(),
