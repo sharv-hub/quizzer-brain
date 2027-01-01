@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import Link from "next/link";
 
 export type InfoTab = "about" | "features" | "help" | null;
 
@@ -57,9 +58,19 @@ export function InfoModal({ tab, onClose }: { tab: InfoTab; onClose: () => void 
             <p key={line}>{line}</p>
           ))}
           {tab === "about" && (
-            <p className="border-t border-violet-100 pt-3 font-bold bg-gradient-to-r from-violet-600 to-fuchsia-600 bg-clip-text text-transparent">
-              Built by Sharvesh
-            </p>
+            <div className="flex items-center justify-between gap-3 border-t border-violet-100 pt-3">
+              <p className="bg-gradient-to-r from-violet-600 to-fuchsia-600 bg-clip-text font-bold text-transparent">
+                Built by Sharvesh
+              </p>
+              <Link
+                href="/review"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-full bg-violet-100 px-4 py-1.5 text-sm font-bold text-violet-700 transition hover:bg-violet-200"
+              >
+                ★ Review
+              </Link>
+            </div>
           )}
         </div>
       </div>
